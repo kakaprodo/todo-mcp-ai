@@ -7,6 +7,7 @@ import {
     type CSSProperties,
     type FormEvent,
 } from 'react';
+import ChatbotPanel from '../components/ChatbotPanel';
 
 type Todo = {
     id: number;
@@ -338,8 +339,8 @@ export default function Welcome() {
                     <div className="absolute inset-x-0 top-24 mx-auto h-px w-[70%] bg-gradient-to-r from-transparent via-[color:var(--accent-3)] to-transparent opacity-40" />
                 </div>
 
-                <main className="relative mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 py-14 lg:flex-row lg:gap-16 lg:px-10 lg:py-20">
-                    <section className="flex w-full flex-col gap-8 lg:max-w-sm">
+                <main className=" mx-auto flex justify-between  w-full max-w-7xl  py-14  lg:py-20">
+                    <section className="flex flex-col gap-8 w-1/2 ">
                         <div className="space-y-4">
                             <p className="text-xs uppercase tracking-[0.4em] text-[color:var(--accent-3)]">
                                 Personal workflow
@@ -353,29 +354,27 @@ export default function Welcome() {
                             </p>
                         </div>
 
-                        <div className="rounded-2xl border border-[color:var(--washed)] bg-white/70 p-6 shadow-[0_25px_60px_-40px_rgba(27,20,16,0.6)] backdrop-blur">
-                            <div className="flex items-center justify-between">
+                        <div className="flex gap-5 justify-between items-center rounded-md border border-[color:var(--washed)] bg-white/70 p-6 shadow-[0_25px_60px_-40px_rgba(27,20,16,0.6)] backdrop-blur">
+                            <div className="flex gap-2 items-center justify-between">
                                 <span className="text-sm font-medium">
                                     Total todos
                                 </span>
-                                <span className="text-2xl font-semibold">
+                                <span className="text-2xl  font-semibold">
                                     {todos.length}
                                 </span>
                             </div>
-                            <div className="mt-3 flex items-center justify-between text-sm text-[color:var(--accent-2)]">
+                            <div className=" gap-2 flex items-center justify-between text-sm text-[color:var(--accent-2)]">
                                 <span>Completed</span>
-                                <span>{completedCount}</span>
+                                <span className='font-bold'>{completedCount}</span>
                             </div>
-                            <div className="mt-1 flex items-center justify-between text-sm text-[color:var(--accent-2)]">
+                            <div className=" gap-2 flex items-center justify-between text-sm text-[color:var(--accent-2)]">
                                 <span>Active</span>
-                                <span>{todos.length - completedCount}</span>
+                                <span className='font-bold'>{todos.length - completedCount}</span>
                             </div>
                         </div>
-                    </section>
 
-                    <section className="flex w-full flex-1 flex-col gap-6">
                         <form
-                            className="rounded-3xl border border-[color:var(--washed)] bg-white/80 p-6 shadow-[0_40px_90px_-60px_rgba(27,20,16,0.7)] backdrop-blur"
+                            className="rounded-md border border-[color:var(--washed)] bg-white/80 p-6 shadow-[0_40px_90px_-60px_rgba(27,20,16,0.7)] backdrop-blur"
                             onSubmit={handleCreate}
                         >
                             <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
@@ -388,7 +387,7 @@ export default function Welcome() {
                                         onChange={(event) =>
                                             setTitle(event.target.value)
                                         }
-                                        className="w-full rounded-2xl border border-[color:var(--washed)] bg-white px-4 py-3 text-base text-[color:var(--ink)] shadow-sm focus:border-[color:var(--accent)] focus:outline-none"
+                                        className="w-full rounded-md border border-[color:var(--washed)] bg-white px-4 py-3 text-base text-[color:var(--ink)] shadow-sm focus:border-[color:var(--accent)] focus:outline-none"
                                         placeholder="Finish the launch deck"
                                     />
                                 </div>
@@ -402,7 +401,7 @@ export default function Welcome() {
                                         onChange={(event) =>
                                             setDueDate(event.target.value)
                                         }
-                                        className="w-full rounded-2xl border border-[color:var(--washed)] bg-white px-3 py-3 text-sm text-[color:var(--ink)] shadow-sm focus:border-[color:var(--accent)] focus:outline-none"
+                                        className="w-full rounded-md border border-[color:var(--washed)] bg-white px-3 py-3 text-sm text-[color:var(--ink)] shadow-sm focus:border-[color:var(--accent)] focus:outline-none"
                                     />
                                 </div>
                             </div>
@@ -412,20 +411,20 @@ export default function Welcome() {
                                     onChange={(event) =>
                                         setNotes(event.target.value)
                                     }
-                                    className="min-h-[90px] w-full flex-1 resize-none rounded-2xl border border-[color:var(--washed)] bg-white px-4 py-3 text-sm text-[color:var(--ink)] shadow-sm focus:border-[color:var(--accent)] focus:outline-none"
+                                    className=" w-full flex-1 resize-none rounded-md border border-[color:var(--washed)] bg-white px-4 py-3 text-sm text-[color:var(--ink)] shadow-sm focus:border-[color:var(--accent)] focus:outline-none"
                                     placeholder="Add context, links, or the next step."
                                 />
                                 <button
                                     type="submit"
                                     disabled={isSaving}
-                                    className="inline-flex h-12 items-center justify-center rounded-2xl bg-[color:var(--accent)] px-6 text-sm font-semibold uppercase tracking-[0.2em] text-white shadow-lg shadow-[rgba(229,138,46,0.35)] transition hover:translate-y-[-1px] hover:bg-[#ec9b44] disabled:cursor-not-allowed disabled:opacity-70"
+                                    className="inline-flex h-12 items-center justify-center rounded-md bg-[color:var(--accent)] px-6 text-sm font-semibold uppercase tracking-[0.2em] text-white shadow-lg shadow-[rgba(229,138,46,0.35)] transition hover:translate-y-[-1px] hover:bg-[#ec9b44] disabled:cursor-not-allowed disabled:opacity-70"
                                 >
                                     {isSaving ? 'Saving' : 'Add todo'}
                                 </button>
                             </div>
                         </form>
 
-                        <div className="flex flex-col gap-3 rounded-3xl border border-[color:var(--washed)] bg-white/70 p-4 shadow-[0_30px_80px_-55px_rgba(27,20,16,0.6)] backdrop-blur lg:flex-row lg:items-center lg:justify-between">
+                        <div className="flex flex-col gap-3 rounded-md border border-[color:var(--washed)] bg-white/70 p-4 shadow-[0_30px_80px_-55px_rgba(27,20,16,0.6)] backdrop-blur lg:flex-row lg:items-center lg:justify-between">
                             <div className="flex flex-wrap items-center gap-2">
                                 {(['all', 'active', 'completed'] as const).map(
                                     (value) => (
@@ -433,11 +432,10 @@ export default function Welcome() {
                                             key={value}
                                             type="button"
                                             onClick={() => setFilter(value)}
-                                            className={`rounded-full px-4 py-2 text-xs uppercase tracking-[0.2em] transition ${
-                                                filter === value
-                                                    ? 'bg-[color:var(--accent)] text-white'
-                                                    : 'bg-white text-[color:var(--accent-2)] hover:bg-[color:var(--washed)]'
-                                            }`}
+                                            className={`rounded-full px-4 py-2 text-xs uppercase tracking-[0.2em] transition ${filter === value
+                                                ? 'bg-[color:var(--accent)] text-white'
+                                                : 'bg-white text-[color:var(--accent-2)] hover:bg-[color:var(--washed)]'
+                                                }`}
                                         >
                                             {value}
                                         </button>
@@ -458,13 +456,13 @@ export default function Welcome() {
 
                         <div className="space-y-3">
                             {error ? (
-                                <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                                <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                                     {error}
                                 </div>
                             ) : null}
 
                             {isLoading ? (
-                                <div className="rounded-3xl border border-[color:var(--washed)] bg-white/80 p-6">
+                                <div className="rounded-md border border-[color:var(--washed)] bg-white/80 p-6">
                                     <div className="space-y-3">
                                         <div className="h-5 w-2/3 animate-pulse rounded-full bg-[color:var(--washed)]" />
                                         <div className="h-4 w-1/3 animate-pulse rounded-full bg-[color:var(--washed)]" />
@@ -472,7 +470,7 @@ export default function Welcome() {
                                     </div>
                                 </div>
                             ) : filteredTodos.length === 0 ? (
-                                <div className="rounded-3xl border border-[color:var(--washed)] bg-white/80 p-6 text-sm text-[color:var(--accent-2)]">
+                                <div className="rounded-md border border-[color:var(--washed)] bg-white/80 p-6 text-sm text-[color:var(--accent-2)]">
                                     Nothing here yet. Add your first todo to get
                                     started.
                                 </div>
@@ -480,11 +478,10 @@ export default function Welcome() {
                                 filteredTodos.map((todo) => (
                                     <div
                                         key={todo.id}
-                                        className={`rounded-3xl border border-[color:var(--washed)] bg-white/85 p-5 shadow-[0_20px_60px_-45px_rgba(27,20,16,0.6)] transition starting:translate-y-2 starting:opacity-0 ${
-                                            todo.is_completed
-                                                ? 'opacity-75'
-                                                : ''
-                                        }`}
+                                        className={`rounded-md border border-[color:var(--washed)] bg-white/85 p-5 shadow-[0_20px_60px_-45px_rgba(27,20,16,0.6)] transition starting:translate-y-2 starting:opacity-0 ${todo.is_completed
+                                            ? 'opacity-75'
+                                            : ''
+                                            }`}
                                     >
                                         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                                             <div className="flex flex-1 gap-4">
@@ -493,11 +490,10 @@ export default function Welcome() {
                                                     onClick={() =>
                                                         handleToggle(todo)
                                                     }
-                                                    className={`mt-1 flex h-6 w-6 items-center justify-center rounded-full border-2 ${
-                                                        todo.is_completed
-                                                            ? 'border-[color:var(--accent)] bg-[color:var(--accent)] text-white'
-                                                            : 'border-[color:var(--accent-3)] text-transparent'
-                                                    }`}
+                                                    className={`mt-1 flex h-6 w-6 items-center justify-center rounded-full border-2 ${todo.is_completed
+                                                        ? 'border-[color:var(--accent)] bg-[color:var(--accent)] text-white'
+                                                        : 'border-[color:var(--accent-3)] text-transparent'
+                                                        }`}
                                                     aria-label="Toggle todo"
                                                 >
                                                     <span className="text-xs">
@@ -507,11 +503,10 @@ export default function Welcome() {
                                                 <div className="space-y-2">
                                                     <div className="flex flex-wrap items-center gap-3">
                                                         <h3
-                                                            className={`text-lg font-semibold ${
-                                                                todo.is_completed
-                                                                    ? 'line-through'
-                                                                    : ''
-                                                            }`}
+                                                            className={`text-lg font-semibold ${todo.is_completed
+                                                                ? 'line-through'
+                                                                : ''
+                                                                }`}
                                                         >
                                                             {todo.title}
                                                         </h3>
@@ -549,7 +544,7 @@ export default function Welcome() {
                                         </div>
 
                                         {editingId === todo.id ? (
-                                            <div className="mt-5 rounded-2xl border border-[color:var(--washed)] bg-white/90 p-4">
+                                            <div className="mt-5 rounded-md border border-[color:var(--washed)] bg-white/90 p-4">
                                                 <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
                                                     <div className="flex-1 space-y-2">
                                                         <label className="text-xs uppercase tracking-[0.2em] text-[color:var(--accent-3)]">
@@ -563,7 +558,7 @@ export default function Welcome() {
                                                                         .value,
                                                                 )
                                                             }
-                                                            className="w-full rounded-2xl border border-[color:var(--washed)] bg-white px-4 py-2 text-sm focus:border-[color:var(--accent)] focus:outline-none"
+                                                            className="w-full rounded-md border border-[color:var(--washed)] bg-white px-4 py-2 text-sm focus:border-[color:var(--accent)] focus:outline-none"
                                                         />
                                                     </div>
                                                     <div className="w-full space-y-2 lg:w-48">
@@ -579,7 +574,7 @@ export default function Welcome() {
                                                                         .value,
                                                                 )
                                                             }
-                                                            className="w-full rounded-2xl border border-[color:var(--washed)] bg-white px-3 py-2 text-sm focus:border-[color:var(--accent)] focus:outline-none"
+                                                            className="w-full rounded-md border border-[color:var(--washed)] bg-white px-3 py-2 text-sm focus:border-[color:var(--accent)] focus:outline-none"
                                                         />
                                                     </div>
                                                 </div>
@@ -590,7 +585,7 @@ export default function Welcome() {
                                                             event.target.value,
                                                         )
                                                     }
-                                                    className="mt-3 min-h-[90px] w-full resize-none rounded-2xl border border-[color:var(--washed)] bg-white px-4 py-3 text-sm focus:border-[color:var(--accent)] focus:outline-none"
+                                                    className="mt-3 min-h-[90px] w-full resize-none rounded-md border border-[color:var(--washed)] bg-white px-4 py-3 text-sm focus:border-[color:var(--accent)] focus:outline-none"
                                                 />
                                                 <div className="mt-4 flex flex-wrap items-center gap-2">
                                                     <button
@@ -617,7 +612,12 @@ export default function Welcome() {
                             )}
                         </div>
                     </section>
+
+
                 </main>
+                <section className="fixed top-0 right-0 flex  ">
+                    <ChatbotPanel />
+                </section>
             </div>
         </>
     );
