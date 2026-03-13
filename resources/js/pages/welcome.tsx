@@ -1,33 +1,26 @@
 import { Head } from '@inertiajs/react';
 import {
-    startTransition,
     useDeferredValue,
     useEffect,
-    useState,
-    type CSSProperties,
-    type FormEvent,
+    useState
+
+
 } from 'react';
+import type { CSSProperties, FormEvent } from 'react';
 import ChatbotPanel from '../components/ChatbotPanel';
+import TodoDetail from '../components/todos/TodoDetail';
+import TodoList from '../components/todos/TodoList';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
+import {
+    clearTodosError,
+    createTodo,
+    deleteTodo,
+    fetchTodos,
+    toggleTodo,
+    updateTodo
 
-type Todo = {
-    id: number;
-    title: string;
-    notes: string | null;
-    is_completed: boolean;
-    due_at: string | null;
-    completed_at: string | null;
-    created_at: string | null;
-    updated_at: string | null;
-};
-
-type TodoPayload = {
-    title?: string;
-    notes?: string | null;
-    is_completed?: boolean;
-    due_at?: string | null;
-};
-
-const apiBase = '/api/v1/todos';
+} from '../store/todosSlice';
+import type { Todo } from '../store/todosSlice';
 
 const themeStyles = {
     '--ink': '#1b1410',
@@ -38,73 +31,17 @@ const themeStyles = {
     '--accent-3': '#7e7d6e',
 } as CSSProperties;
 
-const formatDate = (value: string | null): string => {
-    if (!value) {
-        return 'No due date';
-    }
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-        return 'No due date';
-    }
-
-    return new Intl.DateTimeFormat('en-US', {
-        month: 'short',
-        day: 'numeric',
-    }).format(date);
-};
-
-const toDateInputValue = (value: string | null): string => {
-    if (!value) {
-        return '';
-    }
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-        return '';
-    }
-
-    return date.toISOString().slice(0, 10);
-};
-
-const requestJson = async <T,>(
-    url: string,
-    options: RequestInit = {},
-): Promise<T | null> => {
-    const response = await fetch(url, {
-        headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            ...options.headers,
-        },
-        ...options,
-    });
-
-    if (!response.ok) {
-        const payload = await response.json().catch(() => null);
-        const message =
-            payload?.message || 'Something went wrong. Please try again.';
-        throw new Error(message);
-    }
-
-    if (response.status === 204) {
-        return null;
-    }
-
-    return response.json();
-};
-
 export default function Welcome() {
-    const [todos, setTodos] = useState<Todo[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
-    const [isSaving, setIsSaving] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const dispatch = useAppDispatch();
+    const { items: todos, status, error, isSaving } = useAppSelector(
+        (state) => state.todos,
+    );
+    const isLoading = status === 'idle' || status === 'loading';
 
     const [title, setTitle] = useState('');
     const [notes, setNotes] = useState('');
     const [dueDate, setDueDate] = useState('');
+    const [formError, setFormError] = useState<string | null>(null);
 
     const [filter, setFilter] = useState<'all' | 'active' | 'completed'>(
         'all',
@@ -112,35 +49,17 @@ export default function Welcome() {
     const [search, setSearch] = useState('');
     const deferredSearch = useDeferredValue(search.trim().toLowerCase());
 
-    const [editingId, setEditingId] = useState<number | null>(null);
-    const [editTitle, setEditTitle] = useState('');
-    const [editNotes, setEditNotes] = useState('');
-    const [editDueDate, setEditDueDate] = useState('');
+    const [selectedId, setSelectedId] = useState<number | null>(null);
 
     useEffect(() => {
-        const loadTodos = async () => {
-            setIsLoading(true);
-            setError(null);
+        dispatch(fetchTodos());
+    }, [dispatch]);
 
-            try {
-                const payload = await requestJson<{
-                    data: Todo[];
-                }>(apiBase);
-                const items = payload?.data ?? [];
-                setTodos(items);
-            } catch (loadError) {
-                const message =
-                    loadError instanceof Error
-                        ? loadError.message
-                        : 'Unable to load todos.';
-                setError(message);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-
-        loadTodos();
-    }, []);
+    useEffect(() => {
+        if (selectedId && !todos.some((todo) => todo.id === selectedId)) {
+            setSelectedId(null);
+        }
+    }, [selectedId, todos]);
 
     const filteredTodos = todos.filter((todo) => {
         if (filter === 'active' && todo.is_completed) {
@@ -161,6 +80,8 @@ export default function Welcome() {
     });
 
     const completedCount = todos.filter((todo) => todo.is_completed).length;
+    const selectedTodo =
+        todos.find((todo) => todo.id === selectedId) ?? null;
 
     const handleCreate = async (event: FormEvent) => {
         event.preventDefault();
@@ -169,155 +90,55 @@ export default function Welcome() {
         const trimmedNotes = notes.trim();
 
         if (!trimmedTitle) {
-            setError('Give your todo a short title first.');
+            setFormError('Give your todo a short title first.');
+
             return;
         }
 
-        setIsSaving(true);
-        setError(null);
-
         try {
-            const payload = await requestJson<{
-                data: Todo;
-            }>(apiBase, {
-                method: 'POST',
-                body: JSON.stringify({
+            setFormError(null);
+            dispatch(clearTodosError());
+            await dispatch(
+                createTodo({
                     title: trimmedTitle,
                     notes: trimmedNotes ? trimmedNotes : null,
                     due_at: dueDate || null,
                 }),
-            });
-
-            if (payload?.data) {
-                startTransition(() => {
-                    setTodos((current) => [payload.data, ...current]);
-                });
-            }
+            ).unwrap();
 
             setTitle('');
             setNotes('');
             setDueDate('');
-        } catch (saveError) {
-            const message =
-                saveError instanceof Error
-                    ? saveError.message
-                    : 'Unable to save the todo.';
-            setError(message);
-        } finally {
-            setIsSaving(false);
+        } catch {
+            setFormError(null);
         }
     };
 
     const handleToggle = async (todo: Todo) => {
-        setError(null);
-
-        try {
-            const updated = await requestJson<{ data: Todo }>(
-                `${apiBase}/${todo.id}`,
-                {
-                    method: 'PUT',
-                    body: JSON.stringify({
-                        is_completed: !todo.is_completed,
-                    }),
-                },
-            );
-
-            if (updated?.data) {
-                startTransition(() => {
-                    setTodos((current) =>
-                        current.map((item) =>
-                            item.id === todo.id ? updated.data : item,
-                        ),
-                    );
-                });
-            }
-        } catch (toggleError) {
-            const message =
-                toggleError instanceof Error
-                    ? toggleError.message
-                    : 'Unable to update the todo.';
-            setError(message);
-        }
+        dispatch(clearTodosError());
+        await dispatch(toggleTodo(todo));
     };
 
     const handleDelete = async (todo: Todo) => {
-        setError(null);
-
-        try {
-            await requestJson(`${apiBase}/${todo.id}`, {
-                method: 'DELETE',
-            });
-
-            startTransition(() => {
-                setTodos((current) =>
-                    current.filter((item) => item.id !== todo.id),
-                );
-            });
-        } catch (deleteError) {
-            const message =
-                deleteError instanceof Error
-                    ? deleteError.message
-                    : 'Unable to delete the todo.';
-            setError(message);
-        }
+        dispatch(clearTodosError());
+        await dispatch(deleteTodo(todo.id));
     };
 
-    const beginEdit = (todo: Todo) => {
-        setEditingId(todo.id);
-        setEditTitle(todo.title);
-        setEditNotes(todo.notes ?? '');
-        setEditDueDate(toDateInputValue(todo.due_at));
-    };
-
-    const cancelEdit = () => {
-        setEditingId(null);
-        setEditTitle('');
-        setEditNotes('');
-        setEditDueDate('');
-    };
-
-    const handleUpdate = async (todoId: number) => {
-        const trimmedTitle = editTitle.trim();
-        const trimmedNotes = editNotes.trim();
-
-        if (!trimmedTitle) {
-            setError('A title is required to save changes.');
-            return;
-        }
-
-        setError(null);
-
-        try {
-            const payload = await requestJson<{ data: Todo }>(
-                `${apiBase}/${todoId}`,
-                {
-                    method: 'PUT',
-                    body: JSON.stringify({
-                        title: trimmedTitle,
-                        notes: trimmedNotes ? trimmedNotes : null,
-                        due_at: editDueDate || null,
-                    } satisfies TodoPayload),
+    const handleUpdate = async (
+        todoId: number,
+        payload: Partial<Todo>,
+    ): Promise<void> => {
+        dispatch(clearTodosError());
+        await dispatch(
+            updateTodo({
+                id: todoId,
+                payload: {
+                    title: payload.title,
+                    notes: payload.notes ?? null,
+                    due_at: payload.due_at ?? null,
                 },
-            );
-
-            if (payload?.data) {
-                startTransition(() => {
-                    setTodos((current) =>
-                        current.map((item) =>
-                            item.id === todoId ? payload.data : item,
-                        ),
-                    );
-                });
-            }
-
-            cancelEdit();
-        } catch (updateError) {
-            const message =
-                updateError instanceof Error
-                    ? updateError.message
-                    : 'Unable to update the todo.';
-            setError(message);
-        }
+            }),
+        ).unwrap();
     };
 
     return (
@@ -339,8 +160,8 @@ export default function Welcome() {
                     <div className="absolute inset-x-0 top-24 mx-auto h-px w-[70%] bg-gradient-to-r from-transparent via-[color:var(--accent-3)] to-transparent opacity-40" />
                 </div>
 
-                <main className=" mx-auto flex justify-between  w-full max-w-7xl  py-14  lg:py-20">
-                    <section className="flex flex-col gap-8 w-1/2 ">
+                <main className="relative mx-auto flex w-full max-w-7xl flex-col gap-10 px-6 py-14 lg:flex-row lg:gap-12 lg:px-10 lg:py-20">
+                    <section className="flex w-full flex-col gap-8 lg:w-1/2">
                         <div className="space-y-4">
                             <p className="text-xs uppercase tracking-[0.4em] text-[color:var(--accent-3)]">
                                 Personal workflow
@@ -423,201 +244,36 @@ export default function Welcome() {
                                 </button>
                             </div>
                         </form>
-
-                        <div className="flex flex-col gap-3 rounded-md border border-[color:var(--washed)] bg-white/70 p-4 shadow-[0_30px_80px_-55px_rgba(27,20,16,0.6)] backdrop-blur lg:flex-row lg:items-center lg:justify-between">
-                            <div className="flex flex-wrap items-center gap-2">
-                                {(['all', 'active', 'completed'] as const).map(
-                                    (value) => (
-                                        <button
-                                            key={value}
-                                            type="button"
-                                            onClick={() => setFilter(value)}
-                                            className={`rounded-full px-4 py-2 text-xs uppercase tracking-[0.2em] transition ${filter === value
-                                                ? 'bg-[color:var(--accent)] text-white'
-                                                : 'bg-white text-[color:var(--accent-2)] hover:bg-[color:var(--washed)]'
-                                                }`}
-                                        >
-                                            {value}
-                                        </button>
-                                    ),
-                                )}
+                        {formError ? (
+                            <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                                {formError}
                             </div>
-                            <div className="flex w-full items-center gap-2 lg:w-auto">
-                                <input
-                                    value={search}
-                                    onChange={(event) =>
-                                        setSearch(event.target.value)
-                                    }
-                                    className="w-full rounded-full border border-[color:var(--washed)] bg-white px-4 py-2 text-sm focus:border-[color:var(--accent)] focus:outline-none lg:w-64"
-                                    placeholder="Search todos"
-                                />
-                            </div>
-                        </div>
+                        ) : null}
 
-                        <div className="space-y-3">
-                            {error ? (
-                                <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                                    {error}
-                                </div>
-                            ) : null}
+                        <TodoList
+                            todos={filteredTodos}
+                            isLoading={isLoading}
+                            error={error}
+                            filter={filter}
+                            search={search}
+                            selectedId={selectedId}
+                            onFilterChange={setFilter}
+                            onSearchChange={setSearch}
+                            onToggle={handleToggle}
+                            onDelete={handleDelete}
+                            onSelect={(todo) => setSelectedId(todo.id)}
+                        />
 
-                            {isLoading ? (
-                                <div className="rounded-md border border-[color:var(--washed)] bg-white/80 p-6">
-                                    <div className="space-y-3">
-                                        <div className="h-5 w-2/3 animate-pulse rounded-full bg-[color:var(--washed)]" />
-                                        <div className="h-4 w-1/3 animate-pulse rounded-full bg-[color:var(--washed)]" />
-                                        <div className="h-4 w-1/2 animate-pulse rounded-full bg-[color:var(--washed)]" />
-                                    </div>
-                                </div>
-                            ) : filteredTodos.length === 0 ? (
-                                <div className="rounded-md border border-[color:var(--washed)] bg-white/80 p-6 text-sm text-[color:var(--accent-2)]">
-                                    Nothing here yet. Add your first todo to get
-                                    started.
-                                </div>
-                            ) : (
-                                filteredTodos.map((todo) => (
-                                    <div
-                                        key={todo.id}
-                                        className={`rounded-md border border-[color:var(--washed)] bg-white/85 p-5 shadow-[0_20px_60px_-45px_rgba(27,20,16,0.6)] transition starting:translate-y-2 starting:opacity-0 ${todo.is_completed
-                                            ? 'opacity-75'
-                                            : ''
-                                            }`}
-                                    >
-                                        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                                            <div className="flex flex-1 gap-4">
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        handleToggle(todo)
-                                                    }
-                                                    className={`mt-1 flex h-6 w-6 items-center justify-center rounded-full border-2 ${todo.is_completed
-                                                        ? 'border-[color:var(--accent)] bg-[color:var(--accent)] text-white'
-                                                        : 'border-[color:var(--accent-3)] text-transparent'
-                                                        }`}
-                                                    aria-label="Toggle todo"
-                                                >
-                                                    <span className="text-xs">
-                                                        ✓
-                                                    </span>
-                                                </button>
-                                                <div className="space-y-2">
-                                                    <div className="flex flex-wrap items-center gap-3">
-                                                        <h3
-                                                            className={`text-lg font-semibold ${todo.is_completed
-                                                                ? 'line-through'
-                                                                : ''
-                                                                }`}
-                                                        >
-                                                            {todo.title}
-                                                        </h3>
-                                                        <span className="rounded-full bg-[color:var(--washed)] px-3 py-1 text-xs uppercase tracking-[0.2em] text-[color:var(--accent-2)]">
-                                                            {formatDate(
-                                                                todo.due_at,
-                                                            )}
-                                                        </span>
-                                                    </div>
-                                                    {todo.notes ? (
-                                                        <p className="text-sm text-[color:var(--accent-2)]">
-                                                            {todo.notes}
-                                                        </p>
-                                                    ) : null}
-                                                </div>
-                                            </div>
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => beginEdit(todo)}
-                                                    className="rounded-full border border-[color:var(--washed)] px-4 py-2 text-xs uppercase tracking-[0.2em] text-[color:var(--accent-2)] transition hover:border-[color:var(--accent)]"
-                                                >
-                                                    Edit
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        handleDelete(todo)
-                                                    }
-                                                    className="rounded-full border border-transparent bg-[color:var(--accent-2)] px-4 py-2 text-xs uppercase tracking-[0.2em] text-white transition hover:bg-[#1f393a]"
-                                                >
-                                                    Delete
-                                                </button>
-                                            </div>
-                                        </div>
-
-                                        {editingId === todo.id ? (
-                                            <div className="mt-5 rounded-md border border-[color:var(--washed)] bg-white/90 p-4">
-                                                <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
-                                                    <div className="flex-1 space-y-2">
-                                                        <label className="text-xs uppercase tracking-[0.2em] text-[color:var(--accent-3)]">
-                                                            Update title
-                                                        </label>
-                                                        <input
-                                                            value={editTitle}
-                                                            onChange={(event) =>
-                                                                setEditTitle(
-                                                                    event.target
-                                                                        .value,
-                                                                )
-                                                            }
-                                                            className="w-full rounded-md border border-[color:var(--washed)] bg-white px-4 py-2 text-sm focus:border-[color:var(--accent)] focus:outline-none"
-                                                        />
-                                                    </div>
-                                                    <div className="w-full space-y-2 lg:w-48">
-                                                        <label className="text-xs uppercase tracking-[0.2em] text-[color:var(--accent-3)]">
-                                                            Due date
-                                                        </label>
-                                                        <input
-                                                            type="date"
-                                                            value={editDueDate}
-                                                            onChange={(event) =>
-                                                                setEditDueDate(
-                                                                    event.target
-                                                                        .value,
-                                                                )
-                                                            }
-                                                            className="w-full rounded-md border border-[color:var(--washed)] bg-white px-3 py-2 text-sm focus:border-[color:var(--accent)] focus:outline-none"
-                                                        />
-                                                    </div>
-                                                </div>
-                                                <textarea
-                                                    value={editNotes}
-                                                    onChange={(event) =>
-                                                        setEditNotes(
-                                                            event.target.value,
-                                                        )
-                                                    }
-                                                    className="mt-3 min-h-[90px] w-full resize-none rounded-md border border-[color:var(--washed)] bg-white px-4 py-3 text-sm focus:border-[color:var(--accent)] focus:outline-none"
-                                                />
-                                                <div className="mt-4 flex flex-wrap items-center gap-2">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            handleUpdate(todo.id)
-                                                        }
-                                                        className="rounded-full bg-[color:var(--accent)] px-4 py-2 text-xs uppercase tracking-[0.2em] text-white transition hover:bg-[#ec9b44]"
-                                                    >
-                                                        Save changes
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={cancelEdit}
-                                                        className="rounded-full border border-[color:var(--washed)] px-4 py-2 text-xs uppercase tracking-[0.2em] text-[color:var(--accent-2)] transition hover:border-[color:var(--accent-2)]"
-                                                    >
-                                                        Cancel
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        ) : null}
-                                    </div>
-                                ))
-                            )}
-                        </div>
+                        <TodoDetail
+                            todo={selectedTodo}
+                            isSaving={isSaving}
+                            onUpdate={handleUpdate}
+                        />
                     </section>
-
-
+                    <section className="fixed top-0 right-0">
+                        <ChatbotPanel />
+                    </section>
                 </main>
-                <section className="fixed top-0 right-0 flex  ">
-                    <ChatbotPanel />
-                </section>
             </div>
         </>
     );
